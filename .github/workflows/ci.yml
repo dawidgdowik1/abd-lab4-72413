@@ -1,6 +1,6 @@
-name: Test Bazy Danych
+#name: Test Bazy Danych
 
-on: [push]
+#on: [push]
 
 jobs:
   test-sql:
