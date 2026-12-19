@@ -1,28 +1,21 @@
-DROP TABLE IF EXISTS zamowienia;
-DROP TABLE IF EXISTS klienci;
+CREATE INDEX idx_zamowienia_data_zam_kwota ON zamowienia(data_zam, kwota);
+CREATE INDEX idx_zamowienia_klient_id ON zamowienia(klient_id);
+CREATE INDEX idx_klienci_miasto ON klienci(miasto);
 
-CREATE TABLE klienci (
-    id SERIAL PRIMARY KEY,
-    email TEXT UNIQUE NOT NULL,
-    miasto TEXT NOT NULL
-);
+ANALYZE klienci;
+ANALYZE zamowienia;
 
-CREATE TABLE zamowienia (
-    id SERIAL PRIMARY KEY,
-    klient_id INT REFERENCES klienci(id),
-    kwota NUMERIC(10, 2) NOT NULL,
-    data_zam TIMESTAMP NOT NULL
-);
+EXPLAIN ANALYZE
+SELECT id, klient_id, kwota, data_zam
+FROM zamowienia
+WHERE data_zam >= TIMESTAMP '2025-01-01 00:00:00'
+  AND data_zam < TIMESTAMP '2026-01-01 00:00:00'
+  AND kwota > 400;
 
-INSERT INTO klienci (email, miasto)
-SELECT
-    'klient' || i || '@sklep.pl',
-    (ARRAY['Rzeszów', 'Kraków', 'Warszawa', 'Gdańsk', 'Wrocław'])[floor(random() * 5 + 1)]
-FROM generate_series(1, 10000) i;
-
-INSERT INTO zamowienia (klient_id, kwota, data_zam)
-SELECT
-    (random() * 9999 + 1)::int,
-    (random() * 500 + 10)::numeric(10, 2),
-    TIMESTAMP '2023-01-01' + (random() * 1095) * INTERVAL '1 day'
-FROM generate_series(1, 100000);
+EXPLAIN ANALYZE
+SELECT k.email,
+       COUNT(z.id) AS ile_zamowien
+FROM klienci k
+LEFT JOIN zamowienia z ON z.klient_id = k.id
+WHERE k.miasto = 'Rzeszów'
+GROUP BY k.id, k.email;
